@@ -25,8 +25,8 @@ class SidePanel
 public:
     static constexpr float Width = 300.0f; // pixels
 
-    SidePanel(const Timeline& timeline, TrailSettings& trails, OrbitCamera& camera, std::vector<std::string> jointNames,
-              std::string recordingDescription)
+    SidePanel(const Timeline& timeline, TrailSettings& trails, OrbitCamera& camera,
+              std::vector<std::string> jointNames, std::string recordingDescription)
         : m_timeline(timeline), m_trails(trails), m_camera(camera), m_jointNames(std::move(jointNames)),
           m_recordingDescription(std::move(recordingDescription))
     {

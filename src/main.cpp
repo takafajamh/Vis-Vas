@@ -3,6 +3,7 @@
 
 #include "data/CharlesArm.h"
 #include "data/CsvGyroLoader.h"
+#include "data/MotionSettings.h"
 #include "ui/OrbitCamera.h"
 #include "ui/Scene.h"
 #include "ui/SidePanel.h"
@@ -19,11 +20,12 @@
 int main()
 {
     GyroRecording recording;
+    const MotionSettings motion;
     std::unique_ptr<CharlesArm> arm;
     try
     {
         recording = LoadGyroCsv(std::filesystem::path("data.csv"));
-        arm = std::make_unique<CharlesArm>(recording);
+        arm = std::make_unique<CharlesArm>(recording, motion);
     }
     catch (const std::exception& error)
     {
@@ -41,9 +43,11 @@ int main()
     rlImGuiSetup(true);
     Theme::ApplyImGuiStyle();
 
-    OrbitCamera camera({0.2f, 0.7f, 0.0f}, 2.8f, 35.0f, 25.0f);
+    OrbitCamera camera({0.0f, 1.0f, 0.0f}, 2.8f, 35.0f, 25.0f);
     TrailSettings trails;
-    trails.showJoint = {false, false, true, false, true, false, false, false};
+    trails.showJoint.assign(CharlesArm::JointCount, false);
+    trails.showJoint[CharlesArm::LeftHand] = true;
+    trails.showJoint[CharlesArm::RightHand] = true;
 
     std::vector<std::string> jointNames;
     for (int joint = 0; joint < CharlesArm::JointCount; ++joint)
@@ -60,13 +64,17 @@ int main()
         arm->SetTime(timeline.GetTime());
         camera.Update();
 
+        // The 3D view is centred in the free area right of the side panel and above the timeline.
+        const float viewLeft = SidePanel::Width;
+        const float viewRight = static_cast<float>(GetScreenWidth());
+        const float viewBottom = static_cast<float>(GetScreenHeight()) - TimelineUI::Height;
+
         BeginDrawing();
         ClearBackground(Theme::BackgroundBottom);
         Scene::DrawBackground();
 
         BeginMode3D(camera.Get());
-        Scene::CenterViewIn(SidePanel::Width, 0.0f, static_cast<float>(GetScreenWidth()),
-                            static_cast<float>(GetScreenHeight()) - TimelineUI::Height);
+        Scene::CenterViewIn(viewLeft, 0.0f, viewRight, viewBottom);
         Scene::DrawFloorGrid();
         DrawTrails(arm->GetTrack(), timeline.GetTime(), trails, CharlesArm::JointColor);
         arm->Render();
